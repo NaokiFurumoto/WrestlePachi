@@ -121,6 +121,81 @@ namespace App.EditorTools
                 EditorGUILayout.HelpBox("録画中…終わるまで次の技は押せません", MessageType.Info);
             else if (!string.IsNullOrEmpty(DebugFrameRecorder.LastFolder))
                 EditorGUILayout.LabelField("最後の保存先", DebugFrameRecorder.LastFolder, EditorStyles.miniLabel);
+
+            EditorGUILayout.Space(6);
+            DrawCombo(ctrl, manager);
+            EditorGUILayout.Space(4);
+            DrawBusyness(ctrl, manager);
+        }
+
+        // ─── 組み合わせの検証 ──────────────────────────────────────
+        // 新しいボスの技の組み合わせを、敵のデータを作る前に試す。本番と同じ決まり（技の数で間隔をのばし、
+        // 最初の発動をずらす）で付け、自動プレイで遊ばせながら録画する
+
+        private const float ComboRecordSeconds = 12f;
+        private readonly bool[] _comboPick = new bool[Scenarios.Length];
+
+        private void DrawCombo(GameMainController ctrl, EnemySkillManager manager)
+        {
+            EditorGUILayout.LabelField("組み合わせの検証（2〜4個選んで、本番と同じ決まりで付ける）", EditorStyles.boldLabel);
+            const int perRow = 5;
+            for (var i = 0; i < Scenarios.Length; i += perRow)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    for (var j = i; j < Mathf.Min(i + perRow, Scenarios.Length); j++)
+                        _comboPick[j] = GUILayout.Toggle(_comboPick[j], Scenarios[j].Label, "Button", GUILayout.Height(22));
+                }
+            }
+
+            var picked = new System.Collections.Generic.List<EnemySkillEntry>();
+            for (var i = 0; i < Scenarios.Length; i++)
+                if (_comboPick[i]) picked.Add(new EnemySkillEntry { Type = Scenarios[i].Type, Level = _level });
+
+            using (new EditorGUI.DisabledScope(manager == null || picked.Count == 0 || DebugFrameRecorder.IsRecording))
+            {
+                if (GUILayout.Button($"選んだ {picked.Count} 個をLv{_level}で付けて自動プレイ・録画（{ComboRecordSeconds:0}秒）", GUILayout.Height(26)) && manager != null)
+                {
+                    _cts?.Cancel();
+                    ctrl.Debug_ClearBoard();
+                    ctrl.Debug_FillBoard(3);
+                    if (!ctrl.Debug_IsAutoPlaying) ctrl.Debug_StartAutoPlay();
+                    manager.Debug_ReplaceAll(picked);
+                    DebugFrameRecorder.Begin(ComboRecordSeconds, RecordFps, $"Combo_{string.Join("_", picked.ConvertAll(p => p.Type.ToString()))}_Lv{_level}");
+                }
+            }
+        }
+
+        // ─── 忙しさの目安 ─────────────────────────────────────────
+        /// <summary>何秒に1回技が来ると「忙しすぎ」とみなすか（ボスでも6〜8秒に1回を目安にする）</summary>
+        private const float BusyThresholdSec = 6f;
+
+        private static void DrawBusyness(GameMainController ctrl, EnemySkillManager manager)
+        {
+            if (manager == null) return;
+            var skills = manager.Debug_Skills;
+            if (skills.Count == 0) return;
+
+            var perMinute   = 0f;
+            var clockLoss   = 0f; // 1秒あたりに時計が削る秒数
+            foreach (var skill in skills)
+            {
+                if (skill is not EnemySkillBase p || p.CurrentInterval <= 0f) continue;
+                perMinute += 60f / p.CurrentInterval;
+                if (p is ClockSkill clock) clockLoss += clock.ReduceSecondsPerUse / p.CurrentInterval;
+            }
+
+            var every = perMinute > 0f ? 60f / perMinute : 0f;
+            var style = new GUIStyle(EditorStyles.label) { richText = true };
+            var color = every > 0f && every < BusyThresholdSec ? "#ff6060" : "#80e080";
+            EditorGUILayout.LabelField(
+                perMinute > 0f ? $"忙しさ：<color={color}>約{every:0.0}秒に1回</color> 技が来る（技{skills.Count}個・間隔×{EnemySkillRule.IntervalScaleFor(skills.Count):0.00}）"
+                               : "忙しさ：周期で来る技はなし",
+                style);
+
+            var limit = ctrl.Debug_TimeLimit;
+            if (clockLoss > 0f && limit > 0f)
+                EditorGUILayout.LabelField($"時計：制限時間 {limit:0}秒 → 実質 約{limit / (1f + clockLoss):0}秒（{100f / (1f + clockLoss):0}%）");
         }
 
         /// <summary>技を外す → 準備 → 録画開始 → 発動 → 発動後の操作</summary>

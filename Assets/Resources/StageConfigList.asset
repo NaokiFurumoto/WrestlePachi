@@ -175,7 +175,7 @@ MonoBehaviour:
     WeightBlue: 2
     WeightPurple: 1
     RainbowDenominator: 40
-    PuyoFallSpeed: 1.3
+    PuyoFallSpeed: 1.15
     BallsPerPuyo: 0.9
     TimeLimit: 188
   - Enemy: {fileID: 11400000, guid: 1ae1369cce71dff4aa2b2496a6b04f5a, type: 2}

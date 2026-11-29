@@ -25,6 +25,9 @@ namespace App
             _balance = balance;
         }
 
+        /// <summary>1回に削る秒数（デバッグの忙しさ表示用）</summary>
+        public float ReduceSecondsPerUse => _balance.BaseReduceSeconds + (Level - 1) * _balance.ReduceSecondsPerLevel;
+
         /// <summary>削る秒数からかじる回数を決める（端数は四捨五入、最低1回）</summary>
         public static int BitesFor(float reduceSeconds) => Mathf.Max(1, Mathf.RoundToInt(reduceSeconds));
 

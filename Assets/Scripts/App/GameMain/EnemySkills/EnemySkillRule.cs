@@ -46,6 +46,20 @@ namespace App
             return result.ToArray();
         }
 
+        /// <summary>
+        /// 技を複数持つ敵の発動間隔の倍率。どの組み合わせでも自動でつり合うよう、技の数だけで決める
+        /// （1つ=1倍・2つ=1.25倍・3つ=1.5倍・4つ以上=1.75倍）。1回の強さ（Lv）は変えず、来る回数だけ減らす。
+        /// </summary>
+        public static float IntervalScaleFor(int skillCount)
+            => skillCount <= 1 ? 1f : 1f + 0.25f * Math.Min(skillCount - 1, 3);
+
+        /// <summary>
+        /// 同じ敵の技を同時に発動させないよう、index 番目の技の最初のタイマーをどこまで進めて始めるか（0〜1の割合）。
+        /// 技の数で等分してずらす（3つなら 0・1/3・2/3）。
+        /// </summary>
+        public static float StartProgressFor(int index, int count)
+            => count <= 1 ? 0f : (float)index / count;
+
         /// <summary>同じ種類がなければ追加、あれば Lv の高い方を残す</summary>
         private static void AddOrRaise(List<EnemySkillEntry> list, EnemySkillEntry entry)
         {

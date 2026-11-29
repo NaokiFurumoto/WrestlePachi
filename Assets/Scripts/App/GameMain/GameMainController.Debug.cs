@@ -43,6 +43,8 @@ namespace App
 
         /// <summary>敵スキルの管理（デバッグウィンドウの「敵スキル」欄から使う）</summary>
         public EnemySkillManager Debug_EnemySkills => _enemySkillManager;
+        /// <summary>今のステージの制限時間（秒、0以下なら制限なし）</summary>
+        public float Debug_TimeLimit => _ctx?.CurrentStage?.TimeLimit ?? _config.TimeLimitSeconds;
 
         // ─── GameModeConfig ───────────────────────────────────────
         public void Debug_SetBlackProbability(float value)           => _config?.Debug_SetBlackHoldProbability(value);

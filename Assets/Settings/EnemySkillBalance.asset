@@ -43,19 +43,19 @@ MonoBehaviour:
     IntervalStepSec: 3
     MinIntervalSec: 8
   Confusion:
-    BaseIntervalSec: 15
-    BaseDurationSec: 5
+    BaseIntervalSec: 20
+    BaseDurationSec: 4
     DurationStepSec: 1
   BlackHoldBoost:
-    BaseIntervalSec: 18
+    BaseIntervalSec: 20
     IntervalStepSec: 3
     MinIntervalSec: 8
   BlackHoldPower:
-    BaseOjamaCount: 6
+    BaseOjamaCount: 4
     OjamaCountStep: 2
   Clock:
-    BaseIntervalSec: 15
-    IntervalStepSec: 1
+    BaseIntervalSec: 20
+    IntervalStepSec: 2
     MinIntervalSec: 5
-    BaseReduceSeconds: 5
+    BaseReduceSeconds: 3
     ReduceSecondsPerLevel: 1

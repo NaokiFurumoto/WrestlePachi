@@ -35,13 +35,24 @@ namespace App
         public void Initialize(GameContext ctx, IReadOnlyList<EnemySkillEntry> entries)
         {
             _ctx = ctx;
+            var created = new List<IEnemySkill>();
             foreach (var entry in entries)
+                created.Add(EnemySkillFactory.Create(entry.Type, entry.Level, _assets, _balance));
+
+            // 技を複数持つ敵：技の数に応じて間隔をのばし、最初の発動をずらす（どの組み合わせでも自動でかかる）
+            var scale    = EnemySkillRule.IntervalScaleFor(created.Count);
+            var periodic = 0;
+            var periodicCount = 0;
+            foreach (var skill in created) if (skill is EnemySkillBase) periodicCount++;
+
+            foreach (var skill in created)
             {
-                switch (EnemySkillFactory.Create(entry.Type, entry.Level, _assets, _balance))
+                switch (skill)
                 {
-                    case EnemySkillBase periodic:
-                        _periodicSkills.Add(periodic);
-                        periodic.OnEnter(ctx);
+                    case EnemySkillBase p:
+                        p.SetMultiSkill(scale, EnemySkillRule.StartProgressFor(periodic++, periodicCount));
+                        _periodicSkills.Add(p);
+                        p.OnEnter(ctx);
                         break;
                     case EnemyPassiveSkillBase passive:
                         _passiveSkills.Add(passive);
@@ -51,6 +62,13 @@ namespace App
                         break;
                 }
             }
+        }
+
+        /// <summary>技の数による間隔の補正を、今付いている技に合わせてかけ直す（デバッグで技を足し引きしたとき）</summary>
+        private void ReapplyIntervalScale()
+        {
+            var scale = EnemySkillRule.IntervalScaleFor(_periodicSkills.Count + _passiveSkills.Count);
+            foreach (var p in _periodicSkills) p.SetMultiSkill(scale, 0f);
         }
 
         /// <summary>周期発動型スキルの Tick を進める。GameMainController.Update から毎フレーム呼ぶ</summary>
@@ -86,12 +104,14 @@ namespace App
             {
                 case EnemySkillBase periodic:
                     _periodicSkills.Add(periodic);
+                    ReapplyIntervalScale();
                     periodic.OnEnter(_ctx);
                     _ctx.ShowEnemySkillWarning?.Invoke(periodic.Type);
                     periodic.TriggerNow(_ctx);
                     break;
                 case EnemyPassiveSkillBase passive:
                     _passiveSkills.Add(passive);
+                    ReapplyIntervalScale();
                     passive.OnEnter(_ctx);
                     _ctx.ShowEnemySkillWarning?.Invoke(passive.Type);
                     break;
@@ -117,6 +137,19 @@ namespace App
                     passive.OnRelease(_ctx);
                     break;
             }
+            ReapplyIntervalScale();
+        }
+
+        /// <summary>
+        /// 付いている技を全部外して、entries を本番のステージと同じ決まり（技の数の補正・発動のずらし）で付け直す。
+        /// 組み合わせの検証用（すぐには発動しない）。
+        /// </summary>
+        public void Debug_ReplaceAll(IReadOnlyList<EnemySkillEntry> entries)
+        {
+            if (_ctx == null) return;
+            var ctx = _ctx;
+            Release();
+            Initialize(ctx, entries);
         }
 
         /// <summary>全ての技を外す。ステージは続くので、その後も Debug_AddAndTrigger で追加できる</summary>

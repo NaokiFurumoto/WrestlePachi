@@ -1,4 +1,6 @@
 #nullable enable
+using System;
+
 namespace App
 {
     /// <summary>
@@ -18,6 +20,21 @@ namespace App
 
         private float _elapsed;
         private bool  _warnedThisCycle;
+        private float _intervalScale = 1f;
+        private float _startProgress;
+
+        /// <summary>
+        /// 技を複数持つ敵のバランス補正（EnemySkillRule.IntervalScaleFor / StartProgressFor）。
+        /// intervalScale で発動間隔をのばし、startProgress（0〜1）だけタイマーを進めた状態から始める。OnEnter より前に呼ぶ。
+        /// </summary>
+        public void SetMultiSkill(float intervalScale, float startProgress)
+        {
+            _intervalScale = Math.Max(0.01f, intervalScale);
+            _startProgress = Math.Clamp(startProgress, 0f, 0.99f);
+        }
+
+        /// <summary>補正込みの今の発動間隔（秒）</summary>
+        public float CurrentInterval => GetInterval(Level) * _intervalScale;
 
         protected EnemySkillBase(int level)
         {
@@ -27,14 +44,14 @@ namespace App
         /// <summary>ステージ開始時に呼ばれる。経過時間をリセットする</summary>
         public virtual void OnEnter(GameContext ctx)
         {
-            _elapsed         = 0f;
+            _elapsed         = CurrentInterval * _startProgress;
             _warnedThisCycle = false;
         }
 
         /// <summary>毎フレーム呼ばれる。発動の少し前に予告を出し、間隔に達したら Execute を発動する</summary>
         public void Tick(float deltaTime, GameContext ctx)
         {
-            var interval = GetInterval(Level);
+            var interval = CurrentInterval;
             if (interval <= 0f) return;
 
             _elapsed += deltaTime;
@@ -54,7 +71,7 @@ namespace App
         }
 
         /// <summary>次の発動までの残り秒数（デバッグ表示用）</summary>
-        public float SecondsUntilNext => System.Math.Max(0f, GetInterval(Level) - _elapsed);
+        public float SecondsUntilNext => Math.Max(0f, CurrentInterval - _elapsed);
 
         /// <summary>
         /// 間隔を待たずに今すぐ発動し、タイマーを0から数え直す（デバッグウィンドウ用）。

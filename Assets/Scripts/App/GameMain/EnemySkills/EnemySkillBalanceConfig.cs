@@ -74,8 +74,8 @@ namespace App
         [Serializable]
         public sealed class ConfusionBalance
         {
-            [Tooltip("発動間隔（秒、Lv影響なし・要調整）")] public float BaseIntervalSec = 15f;
-            [Tooltip("Lv1の持続時間（秒）")]                public float BaseDurationSec = 5f;
+            [Tooltip("発動間隔（秒、Lv影響なし・要調整）")] public float BaseIntervalSec = 20f;
+            [Tooltip("Lv1の持続時間（秒）")]                public float BaseDurationSec = 4f;
             [Tooltip("Lvごとに持続時間が伸びる秒数")]        public float DurationStepSec = 1f;
         }
 
@@ -83,7 +83,7 @@ namespace App
         public sealed class BlackHoldBoostBalance
         {
             [Tooltip("Lv1の発動間隔（秒）。発動するたびに、保留を1つ黒く塗って黒保留に変える")]
-            public float BaseIntervalSec = 18f;
+            public float BaseIntervalSec = 20f;
             [Tooltip("Lvごとに短くなる秒数")]
             public float IntervalStepSec = 3f;
             [Tooltip("発動間隔の下限（秒）")]
@@ -93,17 +93,17 @@ namespace App
         [Serializable]
         public sealed class BlackHoldPowerBalance
         {
-            [Tooltip("Lv1の黒保留お邪魔落下数")]   public int BaseOjamaCount = 6;
+            [Tooltip("Lv1の黒保留お邪魔落下数")]   public int BaseOjamaCount = 4;
             [Tooltip("Lvごとに落下数が増える量")]  public int OjamaCountStep = 2;
         }
 
         [Serializable]
         public sealed class ClockBalance
         {
-            [Tooltip("Lv1の発動間隔（秒）")]        public float BaseIntervalSec       = 15f;
-            [Tooltip("Lvごとに間隔が短くなる秒数")]  public float IntervalStepSec       = 1f;
+            [Tooltip("Lv1の発動間隔（秒）")]        public float BaseIntervalSec       = 20f;
+            [Tooltip("Lvごとに間隔が短くなる秒数")]  public float IntervalStepSec       = 2f;
             [Tooltip("発動間隔の下限（秒）")]        public float MinIntervalSec        = 5f;
-            [Tooltip("Lv1で削る秒数")]              public float BaseReduceSeconds     = 5f;
+            [Tooltip("Lv1で削る秒数")]              public float BaseReduceSeconds     = 3f;
             [Tooltip("Lvごとに削る秒数が増える量")]  public float ReduceSecondsPerLevel = 1f;
         }
 

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: GameModeConfig
   m_EditorClassIdentifier: Assembly-CSharp::App.GameModeConfig
   _ballsPerPuyo: 1
-  _blackHoldProbability: 0.5
+  _blackHoldProbability: 0.1
   _ojamaCountPerBlackTech: 2

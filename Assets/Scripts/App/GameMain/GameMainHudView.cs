@@ -234,42 +234,69 @@ if (_damageEffect != null)
                 .SetLink(go);
         }
 
-        /// <summary>技名：「サメ！」の文字をアイコンの右横に、左から伸ばして出し、少し止まってから縮めて消す</summary>
+        /// <summary>
+        /// 技名：黒い半透明の帯の上に、白い太字＋黒いふちで「サメ！」を出す（黄色い HP バーに重なっても読める）。
+        /// leftCenter（帯の左端・高さの中心）から右へ伸びて出て、少し止まってから縮んで消える。
+        /// </summary>
         private void ShowSkillNameBanner(Transform parent, Vector3 leftCenter, float height, string skillName)
         {
-            if (_enemyHpText == null) return;
+            // 文字の見た目は、白い字に黒いふちのタイマーの数字を借りる（HP の数字は赤〜オレンジの字そのものなので使わない）
+            var template = _timerText != null ? _timerText : _enemyHpText;
+            if (template == null) return;
 
             var holder = new GameObject("EnemySkillName", typeof(RectTransform));
             var hrt    = (RectTransform)holder.transform;
             hrt.SetParent(parent, false);
             hrt.SetAsLastSibling();
             hrt.pivot         = new Vector2(0f, 0.5f);
-            hrt.sizeDelta     = new Vector2(height * 6f, height * 0.7f);
             hrt.localPosition = leftCenter;
             hrt.localScale    = new Vector3(0f, 1f, 1f);
 
-            // 文字は HP の数字の見た目（フォント・縁取り・色）を借りて作る
-            var label = Instantiate(_enemyHpText, hrt);
-            label.name             = "Label";
-            label.text             = $"{skillName}！";
-            label.raycastTarget    = false;
-            label.enableAutoSizing = false;
-            label.alignment        = TextAlignmentOptions.MidlineLeft;
-            label.fontSize         = height * 0.42f;
-            label.margin           = Vector4.zero;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.overflowMode     = TextOverflowModes.Overflow;
+            // 帯（文字より先に作って後ろに置く）
+            var band = new GameObject("Band", typeof(RectTransform), typeof(Image));
+            var brt  = (RectTransform)band.transform;
+            brt.SetParent(hrt, false);
+            brt.anchorMin = brt.anchorMax = new Vector2(0f, 0.5f);
+            brt.pivot     = new Vector2(0f, 0.5f);
+            var bandImage = band.GetComponent<Image>();
+            bandImage.sprite        = null;
+            bandImage.color         = new Color(0f, 0f, 0f, 0.72f);
+            bandImage.raycastTarget = false;
+
+            var label = Instantiate(template, hrt);
+            label.name                 = "Label";
+            label.text                 = $"{skillName}！";
+            label.raycastTarget        = false;
+            label.enableAutoSizing     = false;
+            label.enableVertexGradient = false;
+            label.alignment            = TextAlignmentOptions.MidlineLeft;
+            label.fontStyle            = FontStyles.Bold;
+            label.fontSize             = height * 0.55f;
+            label.margin               = Vector4.zero;
+            label.textWrappingMode     = TextWrappingModes.NoWrap;
+            label.overflowMode         = TextOverflowModes.Overflow;
+            label.color                = Color.white;
+            label.outlineColor         = new Color32(0, 0, 0, 255);
+            label.outlineWidth         = 0.28f;
+
+            var pad   = height * 0.22f;
+            var textW = label.GetPreferredValues(label.text).x;
+            var bandH = height * 0.78f;
+            brt.sizeDelta = new Vector2(textW + pad * 2f, bandH);
+            brt.anchoredPosition = Vector2.zero;
+            hrt.sizeDelta = brt.sizeDelta;
+
             var lrt = label.rectTransform;
-            lrt.anchorMin  = Vector2.zero;
-            lrt.anchorMax  = Vector2.one;
-            lrt.offsetMin  = Vector2.zero;
-            lrt.offsetMax  = Vector2.zero;
-            lrt.pivot      = new Vector2(0f, 0.5f);
-            lrt.localScale = Vector3.one;
+            lrt.anchorMin        = lrt.anchorMax = new Vector2(0f, 0.5f);
+            lrt.pivot            = new Vector2(0f, 0.5f);
+            lrt.sizeDelta        = new Vector2(textW + 4f, bandH);
+            lrt.anchoredPosition = new Vector2(pad, 0f);
+            lrt.localScale       = Vector3.one;
+            label.transform.SetAsLastSibling();
 
             DOTween.Sequence()
                 .Append(hrt.DOScaleX(1f, 0.18f).SetEase(Ease.OutBack))
-                .AppendInterval(0.7f)
+                .AppendInterval(0.8f)
                 .Append(hrt.DOScaleY(0f, 0.15f).SetEase(Ease.InQuad))
                 .OnComplete(() => Destroy(holder))
                 .SetLink(holder);

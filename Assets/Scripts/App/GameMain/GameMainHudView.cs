@@ -202,14 +202,18 @@ if (_damageEffect != null)
                 .SetLink(_enemyFaceImage.gameObject);
             face.DOPunchRotation(new Vector3(0f, 0f, 14f), 0.45f, 12, 0.6f).SetLink(face.gameObject);
 
-            // 技名の帯（アイコンの右横。アイコンより先に作って、アイコンの後ろに置く）
+            // アイコンを先に作り、技名はその右横・手前に出す（ポンと1.35倍に膨らんだアイコンにも隠れないよう、右端より外から）
+            if (icon != null) PlaySkillWarningIcon(face.parent, iconPos, size, icon);
             if (!string.IsNullOrEmpty(skillName))
-                ShowSkillNameBanner(face.parent, iconPos + new Vector3(size * 0.35f, 0f, 0f), size, skillName!);
+                ShowSkillNameBanner(face.parent, iconPos + new Vector3(size * (icon != null ? 0.72f : 0f), 0f, 0f), size, skillName!);
+        }
 
-            if (icon == null) return;
+        /// <summary>技アイコン：ポンと弾んで出て、少し止まってから縮んで消える</summary>
+        private void PlaySkillWarningIcon(Transform parent, Vector3 iconPos, float size, Sprite icon)
+        {
             var go = new GameObject("EnemySkillWarning", typeof(RectTransform), typeof(Image));
             var rt = (RectTransform)go.transform;
-            rt.SetParent(face.parent, false);
+            rt.SetParent(parent, false);
             rt.SetAsLastSibling();
             rt.sizeDelta     = new Vector2(size, size);
             rt.localPosition = iconPos;
@@ -252,10 +256,13 @@ if (_damageEffect != null)
             label.enableAutoSizing = false;
             label.alignment        = TextAlignmentOptions.MidlineLeft;
             label.fontSize         = height * 0.42f;
+            label.margin           = Vector4.zero;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode     = TextOverflowModes.Overflow;
             var lrt = label.rectTransform;
             lrt.anchorMin  = Vector2.zero;
             lrt.anchorMax  = Vector2.one;
-            lrt.offsetMin  = new Vector2(height * 0.55f, 0f); // アイコンの右半分に隠れない位置から
+            lrt.offsetMin  = Vector2.zero;
             lrt.offsetMax  = Vector2.zero;
             lrt.pivot      = new Vector2(0f, 0.5f);
             lrt.localScale = Vector3.one;
